@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Morfars aktier</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f5f2; --surface-1: #ffffff; --line: #e6e4df; --grid: #ecebe7;
+    --text-primary: #191919; --text-secondary: #666666;
+    --up: #0a7d1f; --down: #c62f30;
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #191919;
+    --accent: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111111; --surface-1: #191919; --line: #2c2c2c; --grid: #262626;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --up: #3cc35a; --down: #eb6263;
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #efefef;
+      --accent: #338ced;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 18px; margin: 0; }
+  .muted { color: var(--text-secondary); font-size: 13px; }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
+  .hero { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 16px; align-items: end; }
+  .hero .big { font-size: 40px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+  .stat .label { color: var(--text-secondary); font-size: 13px; }
+  .stat .v { font-size: 20px; font-weight: 600; }
+  .stat .sub { font-size: 13px; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .accounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .accounts .card { margin-top: 0; }
+  .acc-name { color: var(--text-secondary); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .acc-value { font-size: 24px; font-weight: 650; margin: 2px 0 8px; }
+  .mini { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; }
+  .mini span:nth-child(odd) { color: var(--text-secondary); }
+  .mini span:nth-child(even) { text-align: right; }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; color: var(--text-secondary); padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .chart-wrap { position: relative; margin-top: 12px; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .axis text { fill: var(--text-secondary); font-size: 12px; }
+  .gridline { stroke: var(--grid); stroke-width: 1; }
+  .zero { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 3 3; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.12); white-space: nowrap; display: none; }
+  .tip .row { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12px; cursor: pointer; user-select: none; }
+  tfoot td { font-weight: 650; border-bottom: 0; }
+  .table-scroll { overflow-x: auto; margin-top: 10px; }
+  .warn { background: #fff4d6; color: #6b4b00; border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 12px; }
+  @media (prefers-color-scheme: dark) { .warn { background: #3a2e0a; color: #f2d48a; } }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr 1fr; }
+    .hero .stat:first-child { grid-column: 1 / -1; }
+    .accounts { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 520px) { .accounts { grid-template-columns: 1fr; } .hero .big { font-size: 32px; } }
+  .gate { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  .gate form { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 28px 24px; width: 100%; max-width: 340px; }
+  .gate h1 { font-size: 22px; margin-bottom: 14px; }
+  .gate input { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text-primary); }
+  .gate button { width: 100%; margin-top: 12px; font: inherit; font-weight: 600; padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  .gate .err { color: var(--down); font-size: 13px; min-height: 18px; margin-top: 8px; }
+  .logout { background: none; border: 0; color: var(--text-secondary); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 0; }
+</style>
+</head>
+<body>
+<div class="gate" id="gate" hidden>
+  <form id="gate-form">
+    <h1>Morfars aktier</h1>
+    <label for="pw" class="muted">Lösenord</label>
+    <input id="pw" type="password" autocomplete="current-password" autofocus>
+    <button type="submit">Logga in</button>
+    <div class="err" id="gate-err"></div>
+  </form>
+</div>
+<main id="app" hidden>
+  <header>
+    <h1 id="title">Morfars aktier</h1>
+    <div class="muted" id="updated">Laddar…</div>
+  </header>
+
+  <section class="card hero" id="hero"></section>
+  <div id="warnings"></div>
+
+  <section class="accounts" id="accounts" style="margin-top:16px"></section>
+
+  <section class="card">
+    <div class="chart-head">
+      <div>
+        <h2>Utveckling sedan nyår</h2>
+        <div class="muted" id="chart-sub"></div>
+      </div>
+      <div class="seg" role="group" aria-label="Visa">
+        <button data-mode="value" aria-pressed="true">Värde (kr)</button>
+        <button data-mode="pct" aria-pressed="false">Förändring per konto (%)</button>
+      </div>
+    </div>
+    <div class="chart-wrap" id="chart-wrap">
+      <svg id="chart" role="img" aria-label="Portföljens utveckling sedan nyår"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div id="tables"></div>
+
+  <p class="muted" style="margin-top:24px">
+    <button class="logout" id="logout">Logga ut</button> ·
+    Kurser från Yahoo Finance, fördröjda ca 15 minuter. Utvecklingen sedan nyår räknas på nuvarande antal aktier
+    (köp och sälj under året syns inte). Utdelningar ingår inte.
+  </p>
+</main>
+
+<script>
+const ACCOUNT_COLORS = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)"];
+const kr0 = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 0 });
+const num2 = new Intl.NumberFormat("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct2 = new Intl.NumberFormat("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "always" });
+const krSigned = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 0, signDisplay: "always" });
+const dShort = new Intl.DateTimeFormat("sv-SE", { day: "numeric", month: "short" });
+const dLong = new Intl.DateTimeFormat("sv-SE", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+let DATA = null, MODE = "value";
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cls = v => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
+const arrow = v => v == null ? "" : v > 0 ? "▲ " : v < 0 ? "▼ " : "";
+const kr = v => v == null ? "–" : kr0.format(v) + " kr";
+const pct = v => v == null ? "–" : pct2.format(v) + " %";
+const price = v => v == null ? "–" : v < 1 ? new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 4 }).format(v) : num2.format(v);
+const date = s => s ? dShort.format(new Date(s + "T12:00:00")) : "";
+
+function chg(c) {
+  if (!c) return `<span class="muted">–</span>`;
+  return `<span class="${cls(c.abs)}">${arrow(c.abs)}${pct(c.pct)}</span><div class="sub ${cls(c.abs)}">${krSigned.format(c.abs)} kr</div>`;
+}
+
+async function load() {
+  try {
+    const box = await fetchBox();
+    const key = await importStoredKey();
+    if (!key) return showGate();
+    try { DATA = JSON.parse(await decryptBox(box, key)); }
+    catch { setAuth(null); return showGate(); } // lösenordet har bytts – logga in igen
+    render();
+  } catch (e) {
+    document.getElementById("updated").textContent = "Kunde inte läsa kursdata just nu – försöker igen om en stund.";
+  }
+}
+
+function render() {
+  const d = DATA, t = d.total, ref = d.refDates;
+  document.getElementById("title").textContent = d.title;
+  document.title = d.title;
+  const gen = new Date(d.generatedAt);
+  document.getElementById("updated").textContent =
+    `Kurser per ${dLong.format(new Date(d.marketDate + "T12:00:00"))} · uppdaterad ${gen.toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" })}`;
+
+  const isToday = d.marketDate === new Date().toLocaleDateString("sv-SE");
+  document.getElementById("hero").innerHTML = `
+    <div class="stat">
+      <div class="label">Totalt värde</div>
+      <div class="big">${kr(t.value)}</div>
+      <div class="muted">Vid nyår: ${kr(t.base)} · ${date(ref.ytd)}</div>
+    </div>
+    <div class="stat"><div class="label">${isToday ? "Idag" : "Senaste handelsdagen"}</div><div class="v">${chg(t.changes.day)}</div></div>
+    <div class="stat"><div class="label">Denna vecka</div><div class="v">${chg(t.changes.week)}</div></div>
+    <div class="stat"><div class="label">Denna månad</div><div class="v">${chg(t.changes.month)}</div></div>
+    <div class="stat"><div class="label">Sedan nyår</div><div class="v">${chg(t.changes.ytd)}</div></div>`;
+
+  document.getElementById("warnings").innerHTML = (d.errors || []).length
+    ? `<div class="warn">${d.errors.map(esc).join("<br>")}</div>` : "";
+
+  document.getElementById("accounts").innerHTML = d.accounts.map((a, i) => `
+    <div class="card">
+      <div class="acc-name"><span class="swatch" style="background:${ACCOUNT_COLORS[i % 4]}"></span>${esc(a.name)}</div>
+      <div class="acc-value">${kr(a.value)}</div>
+      <div class="mini">
+        <span>Idag</span><span class="${cls(a.changes.day?.abs)}">${pct(a.changes.day?.pct)}</span>
+        <span>Vecka</span><span class="${cls(a.changes.week?.abs)}">${pct(a.changes.week?.pct)}</span>
+        <span>Månad</span><span class="${cls(a.changes.month?.abs)}">${pct(a.changes.month?.pct)}</span>
+        <span>Sedan nyår</span><span class="${cls(a.changes.ytd?.abs)}">${pct(a.changes.ytd?.pct)}</span>
+        <span>Vid nyår</span><span>${kr(a.base)}</span>
+      </div>
+    </div>`).join("");
+
+  renderTables();
+  renderChart();
+}
+
+/* ---------------- tabeller ---------------- */
+const COLS = [
+  ["name", "Aktie"], ["shares", "Antal"], ["dayPct", "Idag %"], ["price", "Senast"], ["gav", "GAV"],
+  ["ytdPct", "Sedan nyår %"], ["gain", "Sedan köp"], ["gainPct", "Sedan köp %"], ["share", "Andel"], ["value", "Värde"]
+];
+const sortState = {};
+
+function renderTables() {
+  document.getElementById("tables").innerHTML = DATA.accounts.map((a, i) => {
+    const st = sortState[a.id] || { key: "name", dir: 1 };
+    const rows = a.holdings.map(h => ({ ...h, share: a.value ? h.value / a.value * 100 : null }));
+    rows.sort((x, y) => {
+      const p = x[st.key], q = y[st.key];
+      if (typeof p === "string") return p.localeCompare(q, "sv") * st.dir;
+      return ((p ?? -Infinity) - (q ?? -Infinity)) * st.dir;
+    });
+    const dayAbs = a.changes.day?.abs;
+    return `<section class="card">
+      <div class="acc-name" style="font-size:16px;color:var(--text-primary)"><span class="swatch" style="background:${ACCOUNT_COLORS[i % 4]}"></span>${esc(a.name)}</div>
+      <div class="table-scroll"><table>
+        <thead><tr>${COLS.map(([k, l]) => `<th data-acc="${a.id}" data-key="${k}">${l}${st.key === k ? (st.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(h => `<tr>
+          <td>${esc(h.name)}${h.missing ? ' <span class="muted">(kurs saknas)</span>' : ""}</td>
+          <td>${kr0.format(h.shares)}</td>
+          <td class="${cls(h.dayPct)}">${pct(h.dayPct)}</td>
+          <td>${price(h.price)}</td>
+          <td>${price(h.gav)}</td>
+          <td class="${cls(h.ytdPct)}">${pct(h.ytdPct)}</td>
+          <td class="${cls(h.gain)}">${h.gain == null ? "–" : krSigned.format(h.gain) + " kr"}</td>
+          <td class="${cls(h.gainPct)}">${pct(h.gainPct)}</td>
+          <td>${h.share == null ? "–" : num2.format(h.share) + " %"}</td>
+          <td>${kr(h.value)}</td></tr>`).join("")}
+        </tbody>
+        <tfoot><tr>
+          <td>Totalt</td><td></td>
+          <td class="${cls(dayAbs)}">${pct(a.changes.day?.pct)}</td><td></td><td></td>
+          <td class="${cls(a.changes.ytd?.abs)}">${pct(a.changes.ytd?.pct)}</td>
+          <td class="${cls(a.gain)}">${krSigned.format(a.gain)} kr</td>
+          <td class="${cls(a.gain)}">${pct(a.gainPct)}</td><td>100,00 %</td>
+          <td>${kr(a.value)}</td></tr></tfoot>
+      </table></div></section>`;
+  }).join("");
+  document.querySelectorAll("th[data-key]").forEach(th => th.onclick = () => {
+    const id = th.dataset.acc, k = th.dataset.key, cur = sortState[id] || { key: "name", dir: 1 };
+    sortState[id] = { key: k, dir: cur.key === k ? -cur.dir : (k === "name" ? 1 : -1) };
+    renderTables();
+  });
+}
+
+/* ---------------- graf ---------------- */
+function niceTicks(min, max, count = 5) {
+  const span = max - min || Math.abs(max) || 1;
+  const step0 = span / count, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= count) || 10 * mag;
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(+v.toFixed(10));
+  return ticks;
+}
+
+function renderChart() {
+  const s = DATA.series, dates = s.dates;
+  const svg = document.getElementById("chart"), tip = document.getElementById("tip");
+  const W = Math.max(320, document.getElementById("chart-wrap").clientWidth), H = W < 600 ? 260 : 340;
+  const m = { t: 10, r: 16, b: 28, l: MODE === "value" ? 86 : 56 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  let series;
+  if (MODE === "value") {
+    series = [{ name: "Totalt", color: "var(--series-1)", vals: s.total, fmt: kr }];
+    document.getElementById("chart-sub").textContent = "Portföljens totala värde per handelsdag";
+  } else {
+    const toPct = arr => arr.map(v => arr[0] ? (v / arr[0] - 1) * 100 : null);
+    series = DATA.accounts.map((a, i) => ({ name: a.name, color: ACCOUNT_COLORS[i % 4], vals: toPct(s.accounts[a.id]), fmt: pct }));
+    series.push({ name: "Hela portföljen", color: "var(--series-5)", vals: toPct(s.total), fmt: pct, dash: true });
+    document.getElementById("chart-sub").textContent = "Procentuell förändring jämfört med nyår";
+  }
+
+  const all = series.flatMap(x => x.vals).filter(v => v != null);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (MODE === "pct") { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  else { const pad = (hi - lo) * 0.08 || hi * 0.02; lo -= pad; hi += pad; }
+  const ticks = niceTicks(lo, hi);
+  lo = ticks[0]; hi = ticks[ticks.length - 1];
+  const n = dates.length;
+  const x = i => m.l + (n <= 1 ? 0 : i / (n - 1)) * (W - m.l - m.r);
+  const y = v => m.t + (1 - (v - lo) / (hi - lo || 1)) * (H - m.t - m.b);
+  const yFmt = MODE === "value"
+    ? v => (Math.abs(hi) >= 1e6 ? (v / 1e6).toLocaleString("sv-SE", { maximumFractionDigits: 2 }) + " mkr" : kr0.format(v) + " kr")
+    : v => kr0.format(v) + " %";
+
+  // månadsetiketter på x-axeln
+  const monthTicks = [];
+  dates.forEach((d, i) => { if (i === 0 || d.slice(5, 7) !== dates[i - 1].slice(5, 7)) monthTicks.push(i); });
+  const mon = new Intl.DateTimeFormat("sv-SE", { month: "short" });
+  const minGap = 42;
+  const shownMonths = monthTicks.filter((i, k) => k === 0 || x(i) - x(monthTicks[k - 1]) >= minGap);
+
+  let out = `<g class="axis">`;
+  ticks.forEach(v => out += `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>
+    <text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${yFmt(v)}</text>`);
+  shownMonths.forEach(i => out += `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : "middle"}">${i === 0 ? date(dates[0]) : mon.format(new Date(dates[i] + "T12:00:00"))}</text>`);
+  out += `</g>`;
+  if (MODE === "pct") out += `<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}"/>`;
+  else out += `<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${y(s.total[0])}" y2="${y(s.total[0])}"/>`;
+
+  series.forEach(se => {
+    const pts = se.vals.map((v, i) => v == null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean);
+    if (MODE === "value") {
+      out += `<path d="M${pts[0]} L${pts.join(" L")} L${x(n - 1)},${H - m.b} L${x(0)},${H - m.b}Z" fill="${se.color}" opacity="0.08"/>`;
+    }
+    out += `<polyline points="${pts.join(" ")}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${se.dash ? 'stroke-dasharray="5 4"' : ""}/>`;
+  });
+  out += `<line id="cross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-width="1" visibility="hidden"/>`;
+  out += `<g id="dots"></g>`;
+  out += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent" id="hit"/>`;
+  svg.innerHTML = out;
+
+  document.getElementById("legend").innerHTML = series.length > 1
+    ? series.map(se => `<span><span class="swatch" style="background:${se.color}${se.dash ? ";height:3px" : ""}"></span>${esc(se.name)}</span>`).join("")
+    : "";
+
+  const hit = svg.querySelector("#hit"), cross = svg.querySelector("#cross"), dots = svg.querySelector("#dots");
+  const show = evt => {
+    const rect = svg.getBoundingClientRect(), scale = W / rect.width;
+    const px = (evt.clientX - rect.left) * scale;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / ((W - m.l - m.r) / Math.max(1, n - 1)))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    dots.innerHTML = series.map(se => se.vals[i] == null ? "" :
+      `<circle cx="${x(i)}" cy="${y(se.vals[i])}" r="4.5" fill="${se.color}" stroke="var(--surface-1)" stroke-width="2"/>`).join("");
+    let html = `<div class="muted">${dLong.format(new Date(dates[i] + "T12:00:00"))}</div>`;
+    const rows = series.map(se => ({ se, v: se.vals[i] })).sort((a, b) => (b.v ?? 0) - (a.v ?? 0));
+    rows.forEach(({ se, v }) => html += `<div class="row"><span><span class="swatch" style="background:${se.color}"></span> ${esc(se.name)}</span><b>${se.fmt(v)}</b></div>`);
+    if (MODE === "value") {
+      const c = s.total[0] ? (s.total[i] / s.total[0] - 1) * 100 : null;
+      html += `<div class="row"><span class="muted">Sedan nyår</span><span class="${cls(c)}">${pct(c)}</span></div>`;
+    }
+    tip.innerHTML = html; tip.style.display = "block";
+    const wrap = document.getElementById("chart-wrap").getBoundingClientRect();
+    const left = (x(i) / scale) + 14, tw = tip.offsetWidth;
+    tip.style.left = (left + tw > wrap.width ? left - tw - 28 : left) + "px";
+    tip.style.top = "8px";
+  };
+  const hide = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dots.innerHTML = ""; };
+  hit.addEventListener("pointermove", show);
+  hit.addEventListener("pointerdown", show);
+  hit.addEventListener("pointerleave", hide);
+}
+
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  MODE = b.dataset.mode;
+  document.querySelectorAll(".seg button").forEach(o => o.setAttribute("aria-pressed", o === b));
+  renderChart();
+});
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => DATA && renderChart(), 150); });
+
+/* ---------------- lösenord och kryptering ----------------
+   data.enc är krypterad med AES-256-GCM. Nyckeln tas fram ur lösenordet med PBKDF2-SHA256
+   (salt och iterationer står i filen). Efter lyckad inloggning sparas den framtagna nyckeln
+   (inte lösenordet) i webbläsaren, så att man bara behöver logga in första gången på en dator. */
+const AUTH_KEY = "morfars-aktier-key";
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+
+function getAuth() { try { return localStorage.getItem(AUTH_KEY); } catch { return null; } }
+function setAuth(v) { try { v ? localStorage.setItem(AUTH_KEY, v) : localStorage.removeItem(AUTH_KEY); } catch {} }
+
+async function fetchBox() {
+  const r = await fetch("data.enc?t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+async function deriveKey(password, box) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b64(box.salt), iterations: box.iterations },
+    base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+}
+async function importStoredKey() {
+  const raw = getAuth();
+  if (!raw) return null;
+  try { return await crypto.subtle.importKey("raw", b64(raw), "AES-GCM", false, ["decrypt"]); } catch { return null; }
+}
+async function decryptBox(box, key) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(box.iv) }, key, b64(box.ct));
+  return new TextDecoder().decode(pt);
+}
+
+let timer = null;
+function showGate() {
+  document.getElementById("app").hidden = true;
+  document.getElementById("gate").hidden = false;
+  document.getElementById("pw").focus();
+}
+function showApp() {
+  document.getElementById("gate").hidden = true;
+  document.getElementById("app").hidden = false;
+  if (!timer) timer = setInterval(load, 5 * 60 * 1000); // läs om data var 5:e minut
+}
+
+document.getElementById("gate-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const pw = document.getElementById("pw"), err = document.getElementById("gate-err"), btn = e.target.querySelector("button");
+  err.textContent = ""; btn.disabled = true; btn.textContent = "Loggar in…";
+  try {
+    const box = await fetchBox();
+    const key = await deriveKey(pw.value, box);
+    DATA = JSON.parse(await decryptBox(box, key));
+    setAuth(toB64(await crypto.subtle.exportKey("raw", key)));
+    showApp(); render();
+  } catch {
+    err.textContent = "Fel lösenord, försök igen."; pw.select();
+  } finally { btn.disabled = false; btn.textContent = "Logga in"; }
+});
+document.getElementById("logout").addEventListener("click", () => { setAuth(null); location.reload(); });
+
+if (getAuth()) { showApp(); load(); } else showGate();
+</script>
+</body>
+</html>
